@@ -1,0 +1,18 @@
+package com.bcms.modules.user.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+
+import java.util.List;
+
+public record UserCreateRequest(
+    String employeeCode,
+    @NotBlank String fullName,
+    @NotBlank @Email String email,
+    @NotBlank String password,
+    @NotBlank String departmentId,
+    @NotBlank String businessUnitId,
+    @NotEmpty List<String> roles,
+    String status
+) {}
