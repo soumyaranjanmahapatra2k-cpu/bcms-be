@@ -7,10 +7,14 @@ public record UserDto(
     String employeeCode,
     String fullName,
     String email,
-    String departmentId,
+    Long departmentId,
     String departmentName,
-    String businessUnitId,
+    Long businessUnitId,
     String businessUnitName,
     String status,
-    List<String> roles
+    List<String> roles,
+    String managerUserId,
+    String managerName,
+    boolean departmentHead,
+    String jobTitle
 ) {}

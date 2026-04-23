@@ -16,8 +16,8 @@ public class WorkflowDefinition extends BaseEntity {
     @Column(name = "workflow_name", length = 150, nullable = false)
     private String workflowName;
 
-    @Column(name = "case_type_id", length = 36, nullable = false)
-    private String caseTypeId;
+    @Column(name = "case_type_id", nullable = false)
+    private Long caseTypeId;
 
     @Column(name = "version", nullable = false)
     private int version;

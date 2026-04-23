@@ -7,6 +7,10 @@ import com.bcms.common.util.SecurityUtil;
 import com.bcms.modules.audit.service.AuditService;
 import com.bcms.modules.cases.entity.BusinessCase;
 import com.bcms.modules.cases.repository.BusinessCaseRepository;
+import com.bcms.modules.masterdata.repository.BusinessUnitRepository;
+import com.bcms.modules.masterdata.repository.CaseTypeRepository;
+import com.bcms.modules.masterdata.repository.DepartmentRepository;
+import com.bcms.modules.masterdata.repository.IdeaCategoryRepository;
 import com.bcms.modules.notification.service.NotificationService;
 import com.bcms.modules.user.entity.UserDelegation;
 import com.bcms.modules.user.repository.UserDelegationRepository;
@@ -49,6 +53,11 @@ public class WorkflowEngine {
     private final SlaService slaService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final AssigneeResolutionService assigneeResolver;
+    private final DepartmentRepository departmentRepo;
+    private final BusinessUnitRepository businessUnitRepo;
+    private final IdeaCategoryRepository categoryRepo;
+    private final CaseTypeRepository caseTypeRepo;
 
     /** Submit a draft (or returned) case: resolves workflow, sets first step, creates assignments. */
     @Transactional
@@ -69,16 +78,16 @@ public class WorkflowEngine {
         String previousStatus = c.getStatusCode();
 
         c.setWorkflowId(wf.getWorkflowId());
-        c.setCurrentStepId(first.getStepId());
-        c.setStatusCode(stepStatus(first));
         c.setSubmittedOn(LocalDateTime.now());
-        c.setSlaDueOn(slaService.computeDueDate(first, c.getPriorityLevel()));
         c.setSlaWarningSentOn(null);
         c.setVersionNumber(c.getVersionNumber() + 1);
         if (c.getPriorityLevel() == null) c.setPriorityLevel(PriorityResolver.NORMAL);
         if (isResubmit) c.setReworkCount(c.getReworkCount() + 1);
 
-        createAssignmentsForStep(c, first);
+        // Advance through steps, skipping those whose condition is false OR whose resolver
+        // yields no assignees (only if the step is marked optional).
+        advanceToEligibleStep(c, first, null);
+
         recordHistory(c, "SUBMITTED", previousStatus, c.getStatusCode(),
                 isResubmit ? "Case resubmitted (round " + c.getReworkCount() + ")" : "Case submitted");
         return c;
@@ -202,12 +211,11 @@ public class WorkflowEngine {
             notifyRequestor(c, "Case Approved", "Your case " + c.getCaseReferenceNo() + " has been approved.");
         } else {
             String prev = c.getStatusCode();
-            c.setCurrentStepId(next.getStepId());
-            c.setStatusCode(stepStatus(next));
-            c.setSlaDueOn(slaService.computeDueDate(next));
-            createAssignmentsForStep(c, next);
+            // The actor who just completed this step becomes the "previous actor" for
+            // resolvers that cascade up the management chain.
+            advanceToEligibleStep(c, next, actingFor);
             recordHistory(c, action, prev, c.getStatusCode(),
-                    userName(actingFor) + " forwarded to " + next.getStepName() + ": " + comment);
+                    userName(actingFor) + " forwarded — now at " + currentStepName(c) + ": " + comment);
         }
     }
 
@@ -380,21 +388,81 @@ public class WorkflowEngine {
         return all.stream().noneMatch(a -> "PENDING".equals(a.getStatus()));
     }
 
-    /** Create assignments for the step: for every user with the step's role */
-    private void createAssignmentsForStep(BusinessCase c, WorkflowStep step) {
-        String role = step.getApproverRole();
-        if (role == null || role.isBlank()) {
-            log.warn("Step {} has no approver role; assignments not created", step.getStepName());
+    /**
+     * Advance the case to the given step, skipping optional steps whose condition is false
+     * or whose resolver yields no assignees. Updates currentStepId, statusCode, slaDueOn, and
+     * creates assignments for the first step that is actually eligible.
+     *
+     * @param c                    the case
+     * @param target               the step to try first
+     * @param previousActorUserId  the user whose action triggered the advance (may be null at submit time)
+     */
+    private void advanceToEligibleStep(BusinessCase c, WorkflowStep target, String previousActorUserId) {
+        StepConditionEvaluator.Context ctx = buildConditionContext(c);
+        WorkflowStep cur = target;
+        while (cur != null) {
+            boolean conditionOk = StepConditionEvaluator.evaluate(cur.getConditionExpression(), ctx);
+
+            if (!conditionOk) {
+                if (cur.isOptional()) {
+                    log.info("Step '{}' skipped — condition '{}' is false", cur.getStepName(), cur.getConditionExpression());
+                    recordHistory(c, "STEP_SKIPPED", c.getStatusCode(), c.getStatusCode(),
+                            "Skipped step '" + cur.getStepName() + "' — condition not met");
+                    cur = stepRepo.findFirstByWorkflowIdAndSequenceNoGreaterThanOrderBySequenceNoAsc(
+                            c.getWorkflowId(), cur.getSequenceNo()).orElse(null);
+                    continue;
+                }
+                throw new BusinessRuleException(
+                        "Required step '" + cur.getStepName() + "' is not applicable to this case (condition '"
+                                + cur.getConditionExpression() + "' is false). Please revise workflow configuration.");
+            }
+
+            // Try to create assignments
+            AssigneeResolutionService.Resolution res = assigneeResolver.resolve(c, cur, previousActorUserId);
+
+            if (res.isEmpty()) {
+                if (cur.isOptional()) {
+                    log.info("Step '{}' skipped — no assignees ({})", cur.getStepName(), res.reason());
+                    recordHistory(c, "STEP_SKIPPED", c.getStatusCode(), c.getStatusCode(),
+                            "Skipped step '" + cur.getStepName() + "' — " + res.reason());
+                    cur = stepRepo.findFirstByWorkflowIdAndSequenceNoGreaterThanOrderBySequenceNoAsc(
+                            c.getWorkflowId(), cur.getSequenceNo()).orElse(null);
+                    continue;
+                }
+                throw new BusinessRuleException(
+                        "No assignee resolved for step '" + cur.getStepName() + "' using "
+                                + res.resolverType() + " — " + res.reason());
+            }
+
+            // Commit the step
+            c.setCurrentStepId(cur.getStepId());
+            c.setStatusCode(stepStatus(cur));
+            c.setSlaDueOn(slaService.computeDueDate(cur, c.getPriorityLevel()));
+            persistAssignments(c, cur, res);
             return;
         }
-        List<String> userIds = userRoleRepo.findUserIdsByRoleName(role);
-        if (userIds.isEmpty())
-            throw new BusinessRuleException("No users with role " + role + " for step " + step.getStepName());
+        // No eligible step remaining → treat as approved.
+        String prev = c.getStatusCode();
+        c.setStatusCode("APPROVED");
+        c.setClosedOn(LocalDateTime.now());
+        c.setCurrentOwnerUserId(null);
+        recordHistory(c, "APPROVED", prev, "APPROVED", "All remaining steps skipped — case auto-approved");
+        notifyRequestor(c, "Case Approved", "Your case " + c.getCaseReferenceNo() + " has been approved.");
+    }
 
-        // Owner = first user (for non-parallel) or any (for parallel ANY) — for UI display
+    /** Persist assignments for a step using a pre-resolved assignee list. */
+    private void persistAssignments(BusinessCase c, WorkflowStep step, AssigneeResolutionService.Resolution res) {
+        List<String> userIds = res.userIds();
         c.setCurrentOwnerUserId(userIds.get(0));
 
-        for (String uid : userIds) {
+        String role = step.getAssigneeResolverValue() != null && !step.getAssigneeResolverValue().isBlank()
+                ? step.getAssigneeResolverValue()
+                : (step.getApproverRole() != null ? step.getApproverRole() : res.resolverType().name());
+
+        // For non-parallel: assign only the first user. For parallel: assign all.
+        int limit = step.isParallel() ? userIds.size() : 1;
+        for (int i = 0; i < limit; i++) {
+            String uid = userIds.get(i);
             assignmentRepo.save(CaseAssignment.builder()
                     .caseId(c.getCaseId()).stepId(step.getStepId()).stepSequence(step.getSequenceNo())
                     .assignedUserId(uid).assignedRole(role)
@@ -402,9 +470,42 @@ public class WorkflowEngine {
             notificationService.send(uid, "ASSIGNMENT", step.getStepName() + " required",
                     "Case " + c.getCaseReferenceNo() + " requires your action", c.getCaseId(),
                     "/cases/" + c.getCaseId());
-            // for non-parallel step, only first user
-            if (!step.isParallel()) break;
         }
+
+        String fallbackNote = res.fallbacks().isEmpty() ? "" : " [fallbacks: " + String.join(",", res.fallbacks()) + "]";
+        recordHistory(c, "ASSIGNED", c.getStatusCode(), c.getStatusCode(),
+                "Step '" + step.getStepName() + "' assigned via " + res.resolverType()
+                        + " (" + res.reason() + "), " + userIds.size() + " user(s)" + fallbackNote);
+    }
+
+    /** Build a case-scoped context for condition evaluation. Resolves codes from master data. */
+    private StepConditionEvaluator.Context buildConditionContext(BusinessCase c) {
+        String categoryCode = c.getCategoryId() == null ? null
+                : categoryRepo.findById(c.getCategoryId()).map(cat -> cat.getCategoryCode()).orElse(null);
+        String caseTypeCode = c.getCaseTypeId() == null ? null
+                : caseTypeRepo.findById(c.getCaseTypeId()).map(t -> t.getTypeCode()).orElse(null);
+        String deptCode = c.getDepartmentId() == null ? null
+                : departmentRepo.findById(c.getDepartmentId()).map(d -> d.getDepartmentCode()).orElse(null);
+        String buCode = c.getBusinessUnitId() == null ? null
+                : businessUnitRepo.findById(c.getBusinessUnitId()).map(b -> b.getBusinessUnitCode()).orElse(null);
+        return new StepConditionEvaluator.Context(
+                c.getEstimatedCost(), categoryCode, caseTypeCode, deptCode, buCode,
+                c.getPriorityLevel(), c.getStatusCode(), c.getReworkCount());
+    }
+
+    /** Backwards-compatible entry point retained for callers that don't track a previous actor. */
+    private void createAssignmentsForStep(BusinessCase c, WorkflowStep step) {
+        AssigneeResolutionService.Resolution res = assigneeResolver.resolve(c, step, null);
+        if (res.isEmpty()) {
+            throw new BusinessRuleException("No assignee resolved for step '" + step.getStepName()
+                    + "' using " + res.resolverType() + " — " + res.reason());
+        }
+        persistAssignments(c, step, res);
+    }
+
+    private String currentStepName(BusinessCase c) {
+        if (c.getCurrentStepId() == null) return "(closed)";
+        return stepRepo.findById(c.getCurrentStepId()).map(WorkflowStep::getStepName).orElse(c.getCurrentStepId());
     }
 
     private String stepStatus(WorkflowStep step) {

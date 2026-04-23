@@ -32,17 +32,17 @@ public class BusinessCase extends BaseEntity {
     @Column(name = "summary", length = 1000, nullable = false)
     private String summary;
 
-    @Column(name = "case_type_id", length = 36, nullable = false)
-    private String caseTypeId;
+    @Column(name = "case_type_id", nullable = false)
+    private Long caseTypeId;
 
-    @Column(name = "department_id", length = 36, nullable = false)
-    private String departmentId;
+    @Column(name = "department_id", nullable = false)
+    private Long departmentId;
 
-    @Column(name = "business_unit_id", length = 36, nullable = false)
-    private String businessUnitId;
+    @Column(name = "business_unit_id", nullable = false)
+    private Long businessUnitId;
 
-    @Column(name = "category_id", length = 36)
-    private String categoryId;
+    @Column(name = "category_id")
+    private Long categoryId;
 
     @Column(name = "category_source", length = 20)
     private String categorySource; // AI, Manual

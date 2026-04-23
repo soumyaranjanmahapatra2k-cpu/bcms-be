@@ -27,17 +27,17 @@ public class RoutingRule extends BaseEntity {
     @Column(name = "workflow_id", length = 36, nullable = false)
     private String workflowId;
 
-    @Column(name = "case_type_id", length = 36)
-    private String caseTypeId;
+    @Column(name = "case_type_id")
+    private Long caseTypeId;
 
-    @Column(name = "category_id", length = 36)
-    private String categoryId;
+    @Column(name = "category_id")
+    private Long categoryId;
 
-    @Column(name = "department_id", length = 36)
-    private String departmentId;
+    @Column(name = "department_id")
+    private Long departmentId;
 
-    @Column(name = "business_unit_id", length = 36)
-    private String businessUnitId;
+    @Column(name = "business_unit_id")
+    private Long businessUnitId;
 
     @Column(name = "cost_from", precision = 18, scale = 2)
     private BigDecimal costFrom;

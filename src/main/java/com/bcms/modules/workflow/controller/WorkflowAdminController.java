@@ -40,7 +40,7 @@ public class WorkflowAdminController {
     public ApiResponse<WorkflowDefinition> create(@RequestBody WorkflowDefinition wf) {
         if (wf.getWorkflowName() == null || wf.getWorkflowName().isBlank())
             throw new BusinessRuleException("Workflow name is required");
-        if (wf.getCaseTypeId() == null || wf.getCaseTypeId().isBlank())
+        if (wf.getCaseTypeId() == null)
             throw new BusinessRuleException("Case type is required");
         wf.setVersion(1);
         wf.setActiveFlag(true);
@@ -52,7 +52,7 @@ public class WorkflowAdminController {
         WorkflowDefinition wf = wfRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Workflow", id));
         if (body.containsKey("workflowName")) wf.setWorkflowName((String) body.get("workflowName"));
         if (body.containsKey("activeFlag")) wf.setActiveFlag((Boolean) body.get("activeFlag"));
-        if (body.containsKey("caseTypeId")) wf.setCaseTypeId((String) body.get("caseTypeId"));
+        if (body.containsKey("caseTypeId")) wf.setCaseTypeId(((Number) body.get("caseTypeId")).longValue());
         return ApiResponse.ok("Updated", wfRepo.save(wf));
     }
 
@@ -92,6 +92,12 @@ public class WorkflowAdminController {
         if (body.containsKey("slaHours")) step.setSlaHours(body.get("slaHours") != null ? ((Number) body.get("slaHours")).intValue() : null);
         if (body.containsKey("parallel")) step.setParallel((Boolean) body.get("parallel"));
         if (body.containsKey("parallelStrategy")) step.setParallelStrategy((String) body.get("parallelStrategy"));
+        if (body.containsKey("allowedActions")) step.setAllowedActions((String) body.get("allowedActions"));
+        if (body.containsKey("assigneeResolverType")) step.setAssigneeResolverType((String) body.get("assigneeResolverType"));
+        if (body.containsKey("assigneeResolverValue")) step.setAssigneeResolverValue((String) body.get("assigneeResolverValue"));
+        if (body.containsKey("conditionExpression")) step.setConditionExpression((String) body.get("conditionExpression"));
+        if (body.containsKey("optional")) step.setOptional((Boolean) body.get("optional"));
+        if (body.containsKey("cascadeManager")) step.setCascadeManager((Boolean) body.get("cascadeManager"));
         return ApiResponse.ok("Updated", stepRepo.save(step));
     }
 
@@ -132,9 +138,10 @@ public class WorkflowAdminController {
             wfRepo.findById(wfId).orElseThrow(() -> new BusinessRuleException("Referenced workflow does not exist"));
             rule.setWorkflowId(wfId);
         }
-        if (body.containsKey("caseTypeId")) rule.setCaseTypeId((String) body.get("caseTypeId"));
-        if (body.containsKey("categoryId")) rule.setCategoryId((String) body.get("categoryId"));
-        if (body.containsKey("departmentId")) rule.setDepartmentId((String) body.get("departmentId"));
+        if (body.containsKey("caseTypeId")) rule.setCaseTypeId(((Number) body.get("caseTypeId")).longValue());
+        if (body.containsKey("categoryId")) rule.setCategoryId(((Number) body.get("categoryId")).longValue());
+        if (body.containsKey("departmentId")) rule.setDepartmentId(((Number) body.get("departmentId")).longValue());
+        if (body.containsKey("businessUnitId")) rule.setBusinessUnitId(((Number) body.get("businessUnitId")).longValue());
         if (body.containsKey("priorityOrder")) rule.setPriorityOrder(((Number) body.get("priorityOrder")).intValue());
         if (body.containsKey("activeFlag")) rule.setActiveFlag((Boolean) body.get("activeFlag"));
         return ApiResponse.ok("Updated", ruleRepo.save(rule));

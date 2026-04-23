@@ -31,7 +31,7 @@ public class DashboardService {
         List<BusinessCase> all = caseRepo.findAll();
         Map<String, Long> byStatus = all.stream()
                 .collect(Collectors.groupingBy(BusinessCase::getStatusCode, LinkedHashMap::new, Collectors.counting()));
-        Map<String, Long> byType = all.stream()
+        Map<Long, Long> byType = all.stream()
                 .collect(Collectors.groupingBy(BusinessCase::getCaseTypeId, LinkedHashMap::new, Collectors.counting()));
         long breached = all.stream().filter(c -> c.getSlaDueOn() != null && c.getSlaDueOn().isBefore(LocalDateTime.now())
                 && !List.of("APPROVED", "REJECTED").contains(c.getStatusCode())).count();
