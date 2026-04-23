@@ -8,5 +8,5 @@ import java.util.Optional;
 
 public interface WorkflowDefinitionRepository extends JpaRepository<WorkflowDefinition, String> {
     List<WorkflowDefinition> findByActiveFlagTrue();
-    Optional<WorkflowDefinition> findFirstByCaseTypeIdAndActiveFlagTrueOrderByVersionDesc(String caseTypeId);
+    Optional<WorkflowDefinition> findFirstByCaseTypeIdAndActiveFlagTrueOrderByVersionDesc(Long caseTypeId);
 }

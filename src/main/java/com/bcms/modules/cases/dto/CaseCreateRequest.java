@@ -1,16 +1,17 @@
 package com.bcms.modules.cases.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 
 public record CaseCreateRequest(
     @NotBlank String title,
     @NotBlank String summary,
-    @NotBlank String caseTypeId,
-    @NotBlank String departmentId,
-    @NotBlank String businessUnitId,
-    String categoryId,
+    @NotNull Long caseTypeId,
+    @NotNull Long departmentId,
+    @NotNull Long businessUnitId,
+    Long categoryId,
     @NotBlank String businessJustification,
     BigDecimal estimatedCost,
     @NotBlank String expectedBenefit,

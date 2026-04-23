@@ -33,11 +33,11 @@ public class User extends BaseEntity {
     @Column(name = "password_hash", length = 255, nullable = false)
     private String passwordHash;
 
-    @Column(name = "department_id", length = 36, nullable = false)
-    private String departmentId;
+    @Column(name = "department_id", nullable = false)
+    private Long departmentId;
 
-    @Column(name = "business_unit_id", length = 36, nullable = false)
-    private String businessUnitId;
+    @Column(name = "business_unit_id", nullable = false)
+    private Long businessUnitId;
 
     @Column(name = "status", length = 20, nullable = false)
     private String status; // Active, Inactive, Locked, Suspended

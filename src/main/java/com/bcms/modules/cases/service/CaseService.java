@@ -213,13 +213,13 @@ public class CaseService {
 
     public CaseResponse toResponse(BusinessCase c) {
         CaseResponse.NamedRef ctype = caseTypeRepo.findById(c.getCaseTypeId())
-                .map(t -> new CaseResponse.NamedRef(t.getCaseTypeId(), t.getTypeName())).orElse(null);
+                .map(t -> new CaseResponse.NamedRef(String.valueOf(t.getCaseTypeId()), t.getTypeName())).orElse(null);
         CaseResponse.NamedRef dept = deptRepo.findById(c.getDepartmentId())
-                .map(d -> new CaseResponse.NamedRef(d.getDepartmentId(), d.getDepartmentName())).orElse(null);
+                .map(d -> new CaseResponse.NamedRef(String.valueOf(d.getDepartmentId()), d.getDepartmentName())).orElse(null);
         CaseResponse.NamedRef bu = buRepo.findById(c.getBusinessUnitId())
-                .map(b -> new CaseResponse.NamedRef(b.getBusinessUnitId(), b.getBusinessUnitName())).orElse(null);
+                .map(b -> new CaseResponse.NamedRef(String.valueOf(b.getBusinessUnitId()), b.getBusinessUnitName())).orElse(null);
         CaseResponse.NamedRef cat = c.getCategoryId() == null ? null : categoryRepo.findById(c.getCategoryId())
-                .map(x -> new CaseResponse.NamedRef(x.getCategoryId(), x.getCategoryName())).orElse(null);
+                .map(x -> new CaseResponse.NamedRef(String.valueOf(x.getCategoryId()), x.getCategoryName())).orElse(null);
         CaseResponse.NamedRef req = userRepo.findById(c.getRequestorUserId())
                 .map(u -> new CaseResponse.NamedRef(u.getUserId(), u.getFullName())).orElse(null);
         CaseResponse.NamedRef owner = c.getCurrentOwnerUserId() == null ? null
@@ -270,10 +270,10 @@ public class CaseService {
 
     /* --------------------------------- Internals --------------------------------- */
 
-    private void validateRefs(String typeId, String deptId, String buId, String categoryId) {
-        Optional.of(typeId).filter(caseTypeRepo::existsById).orElseThrow(() -> new BusinessRuleException("Invalid caseTypeId"));
-        Optional.of(deptId).filter(deptRepo::existsById).orElseThrow(() -> new BusinessRuleException("Invalid departmentId"));
-        Optional.of(buId).filter(buRepo::existsById).orElseThrow(() -> new BusinessRuleException("Invalid businessUnitId"));
+    private void validateRefs(Long typeId, Long deptId, Long buId, Long categoryId) {
+        if (!caseTypeRepo.existsById(typeId)) throw new BusinessRuleException("Invalid caseTypeId");
+        if (!deptRepo.existsById(deptId)) throw new BusinessRuleException("Invalid departmentId");
+        if (!buRepo.existsById(buId)) throw new BusinessRuleException("Invalid businessUnitId");
         if (categoryId != null && !categoryRepo.existsById(categoryId))
             throw new BusinessRuleException("Invalid categoryId");
     }

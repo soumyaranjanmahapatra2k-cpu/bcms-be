@@ -15,7 +15,7 @@ public record DashboardSummary(
     long slaBreached,
     long pendingForMe,
     Map<String, Long> casesByStatus,
-    Map<String, Long> casesByType,
+    Map<Long, Long> casesByType,
     List<RecentCase> recent
 ) {
     public record RecentCase(String caseId, String reference, String title, String status, String slaState) {}

@@ -16,8 +16,8 @@ public class UserPrincipal implements UserDetails {
     private final String email;
     private final String fullName;
     private final String password;
-    private final String departmentId;
-    private final String businessUnitId;
+    private final Long departmentId;
+    private final Long businessUnitId;
     private final String status;
     private final List<String> roles;
 

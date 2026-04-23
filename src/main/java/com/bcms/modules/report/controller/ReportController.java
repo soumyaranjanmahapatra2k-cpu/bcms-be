@@ -49,7 +49,7 @@ public class ReportController {
     }
 
     @GetMapping("/by-department")
-    public ApiResponse<Map<String, Long>> byDept() {
+    public ApiResponse<Map<Long, Long>> byDept() {
         return ApiResponse.ok(caseRepo.findAll().stream()
                 .collect(Collectors.groupingBy(BusinessCase::getDepartmentId, LinkedHashMap::new, Collectors.counting())));
     }

@@ -7,9 +7,9 @@ public record UserDto(
     String employeeCode,
     String fullName,
     String email,
-    String departmentId,
+    Long departmentId,
     String departmentName,
-    String businessUnitId,
+    Long businessUnitId,
     String businessUnitName,
     String status,
     List<String> roles

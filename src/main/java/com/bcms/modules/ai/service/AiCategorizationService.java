@@ -17,12 +17,12 @@ public class AiCategorizationService {
 
     private final IdeaCategoryRepository categoryRepo;
 
-    public record Suggestion(String categoryId, String categoryName, int confidence, List<String> matchedKeywords) {}
+    public record Suggestion(Long categoryId, String categoryName, int confidence, List<String> matchedKeywords) {}
 
     public List<Suggestion> suggest(String title, String summary) {
         String text = ((title == null ? "" : title) + " " + (summary == null ? "" : summary)).toLowerCase();
         List<Suggestion> out = new ArrayList<>();
-        for (IdeaCategory cat : categoryRepo.findByActiveFlagTrueOrderByCategoryName()) {
+        for (IdeaCategory cat : categoryRepo.findByIsActiveTrueOrderByCategoryNameAsc()) {
             if (cat.getKeywords() == null || cat.getKeywords().isBlank()) continue;
             List<String> matched = new ArrayList<>();
             for (String kw : cat.getKeywords().toLowerCase().split(",")) {
