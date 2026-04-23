@@ -112,6 +112,10 @@ public class IdeaCategoryServiceImpl implements IdeaCategoryService {
             entity.setIsActive(request.active());
         }
 
+        if (request.functionalTeamRole() != null) {
+            entity.setFunctionalTeamRole(request.functionalTeamRole().isBlank() ? null : request.functionalTeamRole().trim());
+        }
+
         IdeaCategory saved = categoryRepository.save(entity);
         log.info("Updated category: id={}, name={}", saved.getCategoryId(), saved.getCategoryName());
         return toResponse(saved);
@@ -130,7 +134,8 @@ public class IdeaCategoryServiceImpl implements IdeaCategoryService {
                 entity.getCategoryDescription(),
                 entity.getSourceType(),
                 entity.getIsActive(),
-                entity.getKeywords()
+                entity.getKeywords(),
+                entity.getFunctionalTeamRole()
         );
     }
 }

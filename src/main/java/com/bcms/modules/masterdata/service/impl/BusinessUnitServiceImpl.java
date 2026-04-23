@@ -99,6 +99,10 @@ public class BusinessUnitServiceImpl implements BusinessUnitService {
             entity.setIsActive(request.active());
         }
 
+        if (request.headUserId() != null) {
+            entity.setHeadUserId(request.headUserId().isBlank() ? null : request.headUserId().trim());
+        }
+
         BusinessUnit saved = businessUnitRepository.save(entity);
         log.info("Updated business unit: id={}, name={}", saved.getBusinessUnitId(), saved.getBusinessUnitName());
         return toResponse(saved);
@@ -115,7 +119,8 @@ public class BusinessUnitServiceImpl implements BusinessUnitService {
                 entity.getBusinessUnitName(),
                 entity.getBusinessUnitCode(),
                 entity.getBusinessUnitDescription(),
-                entity.getIsActive()
+                entity.getIsActive(),
+                entity.getHeadUserId()
         );
     }
 }

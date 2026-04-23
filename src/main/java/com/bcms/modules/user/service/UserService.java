@@ -64,6 +64,9 @@ public class UserService {
                 .departmentId(req.departmentId())
                 .businessUnitId(req.businessUnitId())
                 .status(req.status() == null ? "Active" : req.status())
+                .managerUserId(req.managerUserId())
+                .departmentHead(Boolean.TRUE.equals(req.departmentHead()))
+                .jobTitle(req.jobTitle())
                 .build();
         userRepository.save(u);
         assignRoles(u.getUserId(), req.roles());
@@ -78,6 +81,9 @@ public class UserService {
         u.setDepartmentId(req.departmentId());
         u.setBusinessUnitId(req.businessUnitId());
         if (req.status() != null) u.setStatus(req.status());
+        if (req.managerUserId() != null) u.setManagerUserId(req.managerUserId().isBlank() ? null : req.managerUserId());
+        if (req.departmentHead() != null) u.setDepartmentHead(req.departmentHead());
+        if (req.jobTitle() != null) u.setJobTitle(req.jobTitle());
         if (req.roles() != null) {
             userRoleRepository.deleteAll(userRoleRepository.findByUserId(id));
             assignRoles(id, req.roles());
@@ -115,8 +121,14 @@ public class UserService {
                 .map(b -> Map.<String, Object>of("id", b.getBusinessUnitId(), "name", b.getBusinessUnitName()))
                 .orElse(Map.of("id", u.getBusinessUnitId(), "name", "Unknown"));
         List<String> roles = userRoleRepository.findActiveRolesByUserId(u.getUserId());
+        String managerName = null;
+        if (u.getManagerUserId() != null && !u.getManagerUserId().isBlank()) {
+            managerName = userRepository.findById(u.getManagerUserId()).map(User::getFullName).orElse(null);
+        }
         return new UserDto(u.getUserId(), u.getEmployeeCode(), u.getFullName(), u.getEmail(),
-                (Long) dept.get("id"), (String) dept.get("name"), (Long) bu.get("id"), (String) bu.get("name"), u.getStatus(), roles);
+                (Long) dept.get("id"), (String) dept.get("name"), (Long) bu.get("id"), (String) bu.get("name"),
+                u.getStatus(), roles,
+                u.getManagerUserId(), managerName, u.isDepartmentHead(), u.getJobTitle());
     }
 
     @Transactional(readOnly = true)

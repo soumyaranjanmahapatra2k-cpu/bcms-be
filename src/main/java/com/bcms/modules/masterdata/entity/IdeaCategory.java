@@ -59,4 +59,8 @@ public class IdeaCategory extends AuditableEntity {
 
     @Column(name = "keywords", columnDefinition = "TEXT")
     private String keywords;
+
+    /** Role name of the functional team that owns this category (e.g. INFRA_TEAM, FINANCE_TEAM). */
+    @Column(name = "functional_team_role", length = 80)
+    private String functionalTeamRole;
 }

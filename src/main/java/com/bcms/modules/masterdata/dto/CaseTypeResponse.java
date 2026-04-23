@@ -5,5 +5,6 @@ public record CaseTypeResponse(
         String name,
         String code,
         String description,
-        boolean active
+        boolean active,
+        String functionalTeamRole
 ) {}

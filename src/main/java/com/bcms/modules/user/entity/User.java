@@ -41,4 +41,15 @@ public class User extends BaseEntity {
 
     @Column(name = "status", length = 20, nullable = false)
     private String status; // Active, Inactive, Locked, Suspended
+
+    /** Reporting manager (self-FK to another app_user). Nullable. */
+    @Column(name = "manager_user_id", length = 36)
+    private String managerUserId;
+
+    /** Marks this user as head of their department (denormalized for fast lookup). */
+    @Column(name = "is_department_head", nullable = false)
+    private boolean departmentHead;
+
+    @Column(name = "job_title", length = 100)
+    private String jobTitle;
 }

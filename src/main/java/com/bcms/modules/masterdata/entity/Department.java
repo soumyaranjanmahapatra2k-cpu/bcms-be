@@ -52,4 +52,8 @@ public class Department extends AuditableEntity {
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+
+    /** User ID of the department head. Nullable — fallback is users with is_department_head=TRUE in this dept. */
+    @Column(name = "head_user_id", length = 36)
+    private String headUserId;
 }

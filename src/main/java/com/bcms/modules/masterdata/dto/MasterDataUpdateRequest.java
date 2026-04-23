@@ -17,5 +17,11 @@ public record MasterDataUpdateRequest(
 
         String keywords,
 
-        String sourceType
+        String sourceType,
+
+        /** For department / business unit: user-id of the head. */
+        String headUserId,
+
+        /** For idea_category / case_type: role name of the functional team. */
+        String functionalTeamRole
 ) {}

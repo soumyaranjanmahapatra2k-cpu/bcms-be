@@ -15,5 +15,8 @@ public record UserCreateRequest(
     @NotNull Long departmentId,
     @NotNull Long businessUnitId,
     @NotEmpty List<String> roles,
-    String status
+    String status,
+    String managerUserId,
+    Boolean departmentHead,
+    String jobTitle
 ) {}

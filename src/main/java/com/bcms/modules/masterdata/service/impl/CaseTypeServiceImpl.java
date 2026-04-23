@@ -99,6 +99,10 @@ public class CaseTypeServiceImpl implements CaseTypeService {
             entity.setIsActive(request.active());
         }
 
+        if (request.functionalTeamRole() != null) {
+            entity.setFunctionalTeamRole(request.functionalTeamRole().isBlank() ? null : request.functionalTeamRole().trim());
+        }
+
         CaseType saved = caseTypeRepository.save(entity);
         log.info("Updated case type: id={}, name={}", saved.getCaseTypeId(), saved.getTypeName());
         return toResponse(saved);
@@ -115,7 +119,8 @@ public class CaseTypeServiceImpl implements CaseTypeService {
                 entity.getTypeName(),
                 entity.getTypeCode(),
                 entity.getDescription(),
-                entity.getIsActive()
+                entity.getIsActive(),
+                entity.getFunctionalTeamRole()
         );
     }
 }

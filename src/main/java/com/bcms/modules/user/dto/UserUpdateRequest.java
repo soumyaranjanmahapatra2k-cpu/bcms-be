@@ -11,5 +11,8 @@ public record UserUpdateRequest(
     @NotNull Long departmentId,
     @NotNull Long businessUnitId,
     String status,
-    List<String> roles
+    List<String> roles,
+    String managerUserId,
+    Boolean departmentHead,
+    String jobTitle
 ) {}

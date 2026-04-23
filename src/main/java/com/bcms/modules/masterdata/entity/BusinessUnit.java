@@ -52,4 +52,8 @@ public class BusinessUnit extends AuditableEntity {
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+
+    /** User ID of the business unit head. Nullable. */
+    @Column(name = "head_user_id", length = 36)
+    private String headUserId;
 }

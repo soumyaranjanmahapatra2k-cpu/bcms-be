@@ -7,5 +7,6 @@ public record IdeaCategoryResponse(
         String description,
         String sourceType,
         boolean active,
-        String keywords
+        String keywords,
+        String functionalTeamRole
 ) {}

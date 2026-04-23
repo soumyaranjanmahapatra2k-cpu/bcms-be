@@ -52,4 +52,8 @@ public class CaseType extends AuditableEntity {
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+
+    /** Role name of the functional team for this case type (fallback when category has no functional team). */
+    @Column(name = "functional_team_role", length = 80)
+    private String functionalTeamRole;
 }

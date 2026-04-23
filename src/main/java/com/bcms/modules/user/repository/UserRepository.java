@@ -20,4 +20,12 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     @Query("select u from User u where u.userId in :ids")
     List<User> findAllByIdIn(@Param("ids") List<String> ids);
+
+    /** Manager user id for a given user (nullable). */
+    @Query("select u.managerUserId from User u where u.userId = :uid")
+    Optional<String> findManagerUserIdByUserId(@Param("uid") String userId);
+
+    /** Active users flagged as department head in the given department. */
+    @Query("select u.userId from User u where u.departmentId = :deptId and u.departmentHead = true and u.status = 'ACTIVE'")
+    List<String> findDepartmentHeadUserIds(@Param("deptId") Long departmentId);
 }

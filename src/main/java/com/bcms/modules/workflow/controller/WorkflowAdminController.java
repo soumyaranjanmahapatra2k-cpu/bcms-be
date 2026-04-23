@@ -92,6 +92,12 @@ public class WorkflowAdminController {
         if (body.containsKey("slaHours")) step.setSlaHours(body.get("slaHours") != null ? ((Number) body.get("slaHours")).intValue() : null);
         if (body.containsKey("parallel")) step.setParallel((Boolean) body.get("parallel"));
         if (body.containsKey("parallelStrategy")) step.setParallelStrategy((String) body.get("parallelStrategy"));
+        if (body.containsKey("allowedActions")) step.setAllowedActions((String) body.get("allowedActions"));
+        if (body.containsKey("assigneeResolverType")) step.setAssigneeResolverType((String) body.get("assigneeResolverType"));
+        if (body.containsKey("assigneeResolverValue")) step.setAssigneeResolverValue((String) body.get("assigneeResolverValue"));
+        if (body.containsKey("conditionExpression")) step.setConditionExpression((String) body.get("conditionExpression"));
+        if (body.containsKey("optional")) step.setOptional((Boolean) body.get("optional"));
+        if (body.containsKey("cascadeManager")) step.setCascadeManager((Boolean) body.get("cascadeManager"));
         return ApiResponse.ok("Updated", stepRepo.save(step));
     }
 

@@ -99,6 +99,10 @@ public class DepartmentServiceImpl implements DepartmentService {
             department.setIsActive(request.active());
         }
 
+        if (request.headUserId() != null) {
+            department.setHeadUserId(request.headUserId().isBlank() ? null : request.headUserId().trim());
+        }
+
         Department saved = departmentRepository.save(department);
         log.info("Updated department: id={}, name={}", saved.getDepartmentId(), saved.getDepartmentName());
         return toResponse(saved);
@@ -115,7 +119,8 @@ public class DepartmentServiceImpl implements DepartmentService {
                 entity.getDepartmentName(),
                 entity.getDepartmentCode(),
                 entity.getDepartmentDescription(),
-                entity.getIsActive()
+                entity.getIsActive(),
+                entity.getHeadUserId()
         );
     }
 }
